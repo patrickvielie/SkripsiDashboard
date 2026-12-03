@@ -5,10 +5,29 @@ Query SQL disimpan di folder sql/ dan dibaca dari sana.
 
 import sqlite3
 from pathlib import Path
+from tempfile import TemporaryDirectory
+from threading import Lock
 
 import pandas as pd
 
+from extract_transform_load import build_database
+
 SQL_DIR = Path(__file__).resolve().parent / "sql"
+_db_build_lock = Lock()
+
+
+def ensure_database(db_path):
+    """Buat database dari CSV bawaan saat dashboard pertama kali membutuhkannya."""
+    target = Path(db_path)
+    stock_source = SQL_DIR.parent / "StockData.csv"
+    with _db_build_lock:
+        if target.exists():
+            return
+        # Terbitkan hanya database yang selesai dibuat agar percobaan ulang tetap aman.
+        with TemporaryDirectory(dir=target.parent) as work_dir:
+            pending = Path(work_dir) / target.name
+            build_database(stock_source, pending)
+            pending.replace(target)
 
 
 def _run_query(filename, db_path):

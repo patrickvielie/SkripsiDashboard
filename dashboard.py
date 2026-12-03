@@ -51,11 +51,14 @@ def load_sales(db_path, mtime):
 
 # ---------- ambil database ----------
 try:
+    if not os.path.exists(DB_PATH):
+        with st.spinner("Menyiapkan database persediaan untuk pertama kali..."):
+            data_access.ensure_database(DB_PATH)
     stock = load_stock(DB_PATH, os.path.getmtime(DB_PATH))
     sales = load_sales(DB_PATH, os.path.getmtime(DB_PATH))
 except Exception as e:
     st.error(
-        f"Database tidak bisa dibaca (struktur tabel tidak sesuai?): {e}. "
+        f"Database tidak bisa disiapkan atau dibaca: {e}. "
         "Jalankan ulang ETL: `python extract_transform_load.py StockData.csv`."
     )
     st.stop()
