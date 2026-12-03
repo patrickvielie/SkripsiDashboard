@@ -1,0 +1,46 @@
+LAPORAN PREPROCESSING DATA PERGERAKAN STOK
+
+== EXTRACT ==
+Data stok: 50,000 baris, 6 kolom (date, category, item_name, stock_type, quantity, stock after)
+
+== TRANSFORM 1 - Pembersihan data stok ==
+Nilai kosong per kolom : {'date': 0, 'category': 0, 'item_name': 0, 'stock_type': 0, 'quantity': 0, 'stock_balance': 0}
+Baris duplikat (dilaporkan, tidak dihapus): 0
+Baris dibuang karena kosong/tidak valid: 0 (quantity <= 0: 0, saldo negatif: 0)
+Ukuran berhasil dipisah dari nama item: 308 SKU, 85 produk, 13 ukuran
+Sebaran ukuran (baris): {'XL': 10329, 'L': 9895, 'M': 9805, 'S': 9711, 'XXL': 4529, 'XS': 2049, 'One Size': 1460, 'XXXL': 1147, 'M/L': 623, 'S/M': 193, 'XL/XXL': 142, 'L/XL': 85, 'XS/S': 32}
+Validasi saldo (akumulasi masuk-keluar vs 'stock after'): 0 baris tidak cocok dari 50,000
+Rentang tanggal: 01-01-2021 s.d. 23-07-2026  |  Stock in: 3,938 baris, Stock out: 46,062 baris
+
+== TRANSFORM 2 - Data stok menjadi data penjualan ==
+Transaksi stock out: 46,062 baris -> data penjualan: 46,062 baris, total 68,787 unit, 308 SKU
+Perbandingan dengan DataPenjualan.csv: IDENTIK byte per byte (3,057,764 byte, sha256 37f720319b869268...)
+
+== TRANSFORM 3 - Deret waktu harian per SKU ==
+Deret harian: 615,570 baris untuk 308 SKU (zero-fill, akhir data 23-07-2026)
+SKU yang mulai tercatat setelah 01-01-2021: 245 dari 308 (deret dimulai dari transaksi pertama SKU agar hari sebelum SKU ada tidak dihitung sebagai nol)
+
+== TRANSFORM 4 - Star schema (Nine-Step Kimball) ==
+Fact_StockMovement: 50,000 baris (grain: satu transaksi per tanggal, produk, ukuran, jenis)
+Dim_Date: 2,030 | Dim_Product: 85 (aktif: 82, aktif = ada transaksi 90 hari terakhir) | Dim_Size: 13 | Dim_TransactionType: 2
+is_stockout_flag = 1 (saldo 0 setelah transaksi): 0 baris
+
+== TRANSFORM 5 - Agregasi KPI (subbab 3.6) ==
+Sisa stok per tanggal 23-07-2026: total 4,483 unit di 308 SKU, 85 item, 5 kategori
+Kandidat deadstock (stok > 0 dan >= 90 hari tanpa penjualan): 8 SKU
+Kategori stock out tertinggi: Women; stock in tertinggi: Women
+
+== LOAD - Berkas keluaran ==
+DataPenjualan_hasil.csv             46,062 baris      2,986 KB
+Fact_StockMovement.csv              50,000 baris      1,451 KB
+Dim_Date.csv                         2,030 baris         56 KB
+Dim_Product.csv                         85 baris          4 KB
+Dim_Size.csv                            13 baris          0 KB
+Dim_TransactionType.csv                  2 baris          0 KB
+penjualan_harian_sku.csv           615,570 baris     35,308 KB
+kpi_sisa_stok_sku.csv                  308 baris         40 KB
+kpi_sisa_stok_item.csv                  85 baris          4 KB
+kpi_sisa_stok_kategori.csv               5 baris          0 KB
+kpi_rata_rata_stok.csv                 398 baris         26 KB
+kpi_pergerakan_kategori.csv              5 baris          0 KB
+kpi_pergerakan_item.csv                 85 baris          5 KB

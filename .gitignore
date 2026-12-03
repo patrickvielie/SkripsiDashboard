@@ -1,0 +1,14 @@
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+.venv/
+venv/
+
+# dibangun ulang dengan: python extract_transform_load.py StockData.csv
+dw_persediaan.db
+
+# output notebook, dibangun ulang dengan menjalankan notebooks/02_forecasting_evaluation.ipynb
+data_olahan/
+
+# akun login dashboard (lokal, jangan di-commit)
+.streamlit/secrets.toml
